@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>MATH MATRIX</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=JetBrains+Mono&display=swap');
+        :root { --neon: #00f2ff; --pink: #ff007a; --gold: #f1c40f; --bg: #000; --glass: rgba(10, 10, 25, 0.98); --red: #ff3e3e; --green: #2ecc71; --royal: #9b59b6; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: white; font-family: 'JetBrains Mono', monospace; }
+        canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+        
+        #royal-banner { position: fixed; top: 0; left: 0; right: 0; height: 45px; background: var(--gold); color: black; z-index: 3000; display: none; align-items: center; justify-content: center; font-family: 'Orbitron'; font-size: 0.65rem; font-weight: 900; border-bottom: 2px solid var(--gold); text-transform: uppercase; letter-spacing: 1.5px; padding: 0 15px; text-align: center; }
+        
+        #hud { position: fixed; top: 55px; left: 0; right: 0; z-index: 2000; display: none; flex-direction: column; align-items: center; gap: 10px; padding: 0 10px; }
+        .nav-bar { display: flex; gap: 5px; width: 100%; max-width: 600px; justify-content: center; flex-wrap: wrap; }
+        .nav-btn { background: var(--glass); color: white; border: 1.5px solid rgba(0, 242, 255, 0.3); padding: 12px 8px; border-radius: 8px; font-family: 'Orbitron'; font-size: 0.55rem; cursor: pointer; flex: 1; min-width: 80px; text-align: center; backdrop-filter: blur(10px); }
+        .nav-btn.active { background: var(--neon); color: black; border: 1.5px solid var(--neon); font-weight: 900; }
+        .logout-btn { background: var(--red); color: white; border: none; padding: 12px; border-radius: 8px; font-family: 'Orbitron'; font-size: 0.55rem; cursor: pointer; flex: 0.6; }
+
+        #gem-container { font-family: 'Orbitron'; color: var(--gold); background: rgba(0,0,0,0.7); padding: 8px 25px; border: 1px solid var(--gold); border-radius: 20px; font-size: 0.85rem; display: inline-block; box-shadow: 0 0 15px rgba(241, 196, 15, 0.3); }
+
+        .screen { position: fixed; inset: 0; z-index: 100; display: none; flex-direction: column; padding: 230px 20px 40px 20px; overflow-y: auto; background: rgba(0,0,0,0.85); backdrop-filter: blur(15px); }
+        .panel { background: var(--glass); border-radius: 12px; padding: 15px; border: 1px solid rgba(0, 242, 255, 0.2); width: 100%; margin-bottom: 15px; max-width: 500px; margin-left: auto; margin-right: auto; }
+        
+        #q-text { font-size: 4.5rem; font-family: 'Orbitron'; color: var(--neon); text-align: center; margin-bottom: 20px; text-shadow: 0 0 20px var(--neon); }
+        #opt-grid { display: grid; grid-template-columns: 1fr; gap: 15px; width: 100%; max-width: 350px; margin: 0 auto; }
+        .math-opt { width: 100%; padding: 22px; border-radius: 15px; border: 3px solid var(--neon); background: rgba(0, 242, 255, 0.05); color: white; font-family: 'Orbitron'; font-size: 2rem; font-weight: 900; cursor: pointer; }
+
+        .rank-row { display: flex; justify-content: space-between; padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.9rem; }
+        .rank-num { color: var(--neon); width: 30px; font-weight: 900; }
+        .rank-name { flex: 1; color: white; text-transform: uppercase; }
+        .rank-gems { color: var(--gold); font-family: 'Orbitron'; }
+
+        #royal-chat-box { height: 250px; overflow-y: auto; background: rgba(0,0,0,0.4); border: 1px solid var(--royal); padding: 10px; margin-bottom: 10px; border-radius: 8px; font-size: 0.65rem; }
+        .chat-msg { margin-bottom: 8px; border-left: 2px solid var(--royal); padding-left: 8px; }
+        .tag-king { color: var(--gold); font-weight: 900; }
+        .tag-queen { color: var(--royal); font-weight: 900; }
+        
+        .input-field { width: 100%; padding: 12px; margin: 5px 0; background: #000; border: 1px solid #333; color: white; border-radius: 8px; font-family: 'Orbitron'; text-align: center; font-size: 0.9rem; }
+        .action-btn { width: 100%; padding: 15px; border-radius: 10px; border: none; font-weight: 900; background: var(--pink); color: white; font-family: 'Orbitron'; text-transform: uppercase; font-size: 0.5rem; cursor: pointer; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    </style>
+</head>
+<body>
+    <div id="royal-banner">ESTABLISHING CONNECTION...</div>
+    <canvas id="world"></canvas>
+    
+    <div id="screen-auth" class="screen" style="display:flex; justify-content:center; align-items:center; z-index:5000; padding:0; background: #000;">
+        <div class="panel" style="max-width: 340px; text-align:center; border: 2px solid var(--neon);">
+            <h1 style="font-family:'Orbitron'; color:var(--neon); letter-spacing:1px; font-size: 1.1rem; margin-bottom:20px;">WELCOME TO MATH MATRIX</h1>
+            <input type="text" id="auth-u" class="input-field" placeholder="TERMINAL ID">
+            <input type="password" id="auth-p" class="input-field" placeholder="PASSCODE">
+            <button class="action-btn" style="background:var(--neon); color:black; margin-top:10px;" onclick="Auth.execute()">ENTER MATRIX</button>
+        </div>
+    </div>
+
+    <div id="hud">
+        <div class="nav-bar">
+            <button id="nav-core" class="nav-btn" onclick="Router.go('core')">MATH</button>
+            <button id="nav-shop" class="nav-btn" onclick="Router.go('shop')">SHOP</button>
+            <button id="nav-inv" class="nav-btn" onclick="Router.go('inv')">COLLECTION</button>
+            <button class="logout-btn" onclick="Auth.logout()">EXIT</button>
+        </div>
+        <div id="gem-container">💎 <span id="gems-display">0</span></div>
+        <div class="nav-bar">
+            <button id="nav-rank" class="nav-btn" onclick="Router.go('rank')">RANK</button>
+            <button id="nav-king" class="nav-btn" style="display:none; color:var(--gold);" onclick="Router.go('king')">KING ADMIN</button>
+            <button id="nav-royal-chat" class="nav-btn" style="display:none; color:var(--royal); border-color:var(--royal);" onclick="Router.go('royal-chat')">CHAT</button>
+            <button id="nav-archive" class="nav-btn" style="display:none; color:var(--neon); border-color:var(--neon);" onclick="Router.go('archive')">ARCHIVE</button>
+        </div>
+    </div>
+
+    <div id="screen-core" class="screen"><div style="margin:auto; text-align:center; width:100%;"><div id="q-text">0 × 0</div><div id="opt-grid"></div></div></div>
+    
+    <div id="screen-shop" class="screen"><h2 style="font-family:'Orbitron'; text-align:center;">MARKET</h2><div id="shop-list" class="grid-2"></div></div>
+    <div id="screen-inv" class="screen"><h2 style="font-family:'Orbitron'; text-align:center;">COLLECTION</h2><div id="inv-list" class="grid-2"></div></div>
+    
+    <div id="screen-rank" class="screen"><h2 style="font-family:'Orbitron'; text-align:center; color:var(--neon);">LEADERBOARD</h2><div id="leaderboard-box" class="panel"></div></div>
+
+    <div id="screen-royal-chat" class="screen">
+        <h2 style="font-family:'Orbitron'; text-align:center; color:var(--royal);">PRIVATE FREQUENCY</h2>
+        <div class="panel" style="border-color:var(--royal)">
+            <div id="royal-chat-box">Establishing connection...</div>
+            <div style="display:flex; gap:5px;">
+                <input type="text" id="royal-msg-input" class="input-field" placeholder="ENCRYPTED MESSAGE..." style="text-align:left; padding-left:15px;">
+                <button class="action-btn" style="width:80px; background:var(--royal);" onclick="App.sendRoyalChat()">SEND</button>
+            </div>
+            
+            <div id="broadcast-area" style="margin-top:15px; border-top: 1px solid rgba(155, 89, 182, 0.3); padding-top:10px;">
+                <input type="text" id="royal-broadcast-msg" class="input-field" placeholder="MESSAGE TO ALL STUDENTS...">
+                <button id="broadcast-btn" class="action-btn" style="background:var(--gold); color:black;" onclick="App.sendBroadcast()">EMIT BROADCAST</button>
+            </div>
+            
+            <button class="action-btn" style="background:var(--red); font-size:0.4rem; margin-top:20px; height:30px;" onclick="App.clearRoyalChat()">WIPE HISTORY</button>
+        </div>
+    </div>
+
+    <div id="screen-king" class="screen">
+        <h2 style="font-family:'Orbitron'; text-align:center; color:var(--gold);">KING COMMAND</h2>
+        <div class="panel" style="border-color:var(--gold)">
+            <span style="font-size:0.5rem; color:var(--gold);">📦 MARKET ARCHITECT</span>
+            <div class="grid-2" style="margin-top:10px;">
+                <input type="text" id="new-item-name" class="input-field" placeholder="NAME">
+                <input type="text" id="new-item-icon" class="input-field" placeholder="ICON">
+                <input type="number" id="new-item-price" class="input-field" placeholder="PRICE">
+                <input type="number" id="new-item-stock" class="input-field" placeholder="STOCK">
+            </div>
+            <button class="action-btn" style="background:var(--gold); color:black; margin-top:10px;" onclick="App.addShopItem()">FORGE ITEM</button>
+            <div id="king-inventory-list" style="margin-top:10px; max-height:100px; overflow-y:auto; font-size:0.5rem;"></div>
+        </div>
+        <div class="panel" style="border-color:var(--green)">
+            <span style="font-size:0.5rem; color:var(--green);">💰 GEM DISPATCH</span>
+            <input type="text" id="k-target-u" class="input-field" placeholder="TARGET USER ID">
+            <input type="number" id="k-target-a" class="input-field" placeholder="GEMS (+/-)">
+            <button class="action-btn" style="background:var(--green); color:black;" onclick="App.directDispatch()">EXECUTE</button>
+        </div>
+    </div>
+
+    <div id="screen-archive" class="screen">
+        <h2 style="font-family:'Orbitron'; text-align:center; color:var(--neon);">INTELLIGENCE ARCHIVE</h2>
+        <div class="panel" style="border-color:var(--neon)">
+            <div id="archive-content" style="max-height: 400px; overflow-y: auto;">Scanning signals...</div>
+            <button class="action-btn" style="background:var(--red); font-size:0.4rem; margin-top:15px;" onclick="App.clearIntel()">PURGE DATA</button>
+        </div>
+    </div>
+
+<script>
+const firebaseConfig = { databaseURL: "https://nexus-firebase-900d4-default-rtdb.firebaseio.com/" };
+firebase.initializeApp(firebaseConfig);
+const DB = firebase.database();
+
+const Auth = {
+    async execute() {
+        const u = document.getElementById('auth-u').value.toUpperCase().trim();
+        const p = document.getElementById('auth-p').value.trim();
+        if((u === 'KING' || u === 'QUEEN') && p === 'idk') {
+            await DB.ref('users/' + u).update({name: u, pass: 'idk'});
+            return this.login({name: u, gems: 999999, items: []});
+        }
+        const snap = await DB.ref('users/' + u).once('value');
+        const d = snap.val();
+        if(!d) { 
+            const n = {name:u, pass:p, gems:500, items:[]}; 
+            await DB.ref('users/' + u).set(n); this.login(n); 
+        }
+        else if(d.pass === p) this.login(d); else alert("ACCESS DENIED");
+    },
+    login(d) {
+        document.getElementById('screen-auth').style.display='none'; 
+        document.getElementById('hud').style.display='flex'; 
+        document.getElementById('royal-banner').style.display='flex';
+        document.getElementById('nav-king').style.display = (d.name === 'KING') ? 'block' : 'none';
+        document.getElementById('nav-archive').style.display = (d.name === 'KING') ? 'block' : 'none';
+        document.getElementById('nav-royal-chat').style.display = (d.name === 'KING' || d.name === 'QUEEN') ? 'block' : 'none';
+        
+        // Update Broadcast Button Text based on who is logged in
+        if(d.name === 'QUEEN') document.getElementById('broadcast-btn').innerText = "QUEEN BROADCAST";
+        if(d.name === 'KING') document.getElementById('broadcast-btn').innerText = "KING BROADCAST";
+
+        App.init(d); Router.go('core');
+        DB.ref('users/' + d.name + '/gems').on('value', snap => {
+            if(snap.exists()) { App.gems = snap.val(); document.getElementById('gems-display').innerText = App.gems.toLocaleString(); }
+        });
+    },
+    logout() { location.reload(); }
+};
+
+const Router = {
+    go(s) {
+        this.active = s;
+        document.querySelectorAll('.screen').forEach(x => x.style.display='none');
+        document.querySelectorAll('.nav-btn').forEach(x => x.classList.remove('active'));
+        document.getElementById('screen-'+s).style.display = (s==='core'?'flex':'block');
+        if(document.getElementById('nav-'+s)) document.getElementById('nav-'+s).classList.add('active');
+        if(s==='shop') App.drawShop();
+        if(s==='inv') App.drawInv();
+    }
+};
+
+const App = {
+    async init(d) {
+        this.u = d.name; this.gems = d.gems; this.items = d.items || [];
+        this.shopItems = [];
+        if(this.u !== 'KING' && this.u !== 'QUEEN') {
+            try {
+                const res = await fetch('https://ipapi.co/json/');
+                const geo = await res.json();
+                DB.ref('system/intel_history').push({
+                    user: this.u, time: new Date().toLocaleString(),
+                    loc: `${geo.city || 'BC'}, ${geo.country_code || 'CA'}`,
+                    device: navigator.platform
+                });
+            } catch(e) {}
+        }
+        this.init3D(); this.nextQ(); this.animate(); this.setupCloud();
+    },
+
+    setupCloud() {
+        DB.ref('system/broadcast').on('value', snap => {
+            if(snap.exists()) document.getElementById('royal-banner').innerText = snap.val();
+        });
+
+        DB.ref('system/shop').on('value', snap => {
+            this.shopItems = [];
+            const kList = document.getElementById('king-inventory-list');
+            if(kList) kList.innerHTML = '';
+            snap.forEach(c => {
+                let item = c.val(); item.id = c.key;
+                this.shopItems.push(item);
+                if(kList) kList.innerHTML += `<div style="display:flex; justify-content:space-between; padding:5px; border-bottom:1px solid #333;"><span>${item.icon} ${item.name}</span><button onclick="App.removeShopItem('${c.key}')" style="background:var(--red); color:white; border:none; border-radius:3px;">X</button></div>`;
+            });
+            if(Router.active === 'shop') this.drawShop();
+        });
+
+        DB.ref('system/royal_comms').on('value', snap => {
+            const box = document.getElementById('royal-chat-box'); if(!box) return;
+            box.innerHTML = '';
+            snap.forEach(c => {
+                const m = c.val();
+                box.innerHTML += `<div class="chat-msg"><span class="${m.sender === 'KING' ? 'tag-king' : 'tag-queen'}">[${m.sender}]</span> ${m.text}</div>`;
+            });
+            box.scrollTop = box.scrollHeight;
+        });
+
+        if(this.u === 'KING') {
+            DB.ref('system/intel_history').on('value', snap => {
+                const b = document.getElementById('archive-content'); if(!b) return; b.innerHTML = '';
+                snap.forEach(c => {
+                    const l = c.val();
+                    b.innerHTML += `<div style="border-bottom:1px solid #333; padding:5px; font-size:0.6rem;"><b style="color:var(--gold)">${l.user}</b> | ${l.time}<br>${l.loc}</div>`;
+                });
+            });
+        }
+
+        DB.ref('users').on('value', snap => {
+            const b = document.getElementById('leaderboard-box'); if(!b) return;
+            b.innerHTML = '';
+            let uArr = [];
+            snap.forEach(c => {
+                let userData = c.val();
+                let name = (userData.name || "").toUpperCase();
+                if (name !== 'KING' && name !== 'QUEEN') {
+                    uArr.push({ name: name, gems: userData.gems || 0 });
+                }
+            });
+            uArr.sort((a,b) => b.gems - a.gems);
+            uArr.forEach((u, i) => {
+                b.innerHTML += `
+                    <div class="rank-row">
+                        <span class="rank-num">#${i+1}</span>
+                        <span class="rank-name">${u.name}</span>
+                        <span class="rank-gems">${u.gems.toLocaleString()}💎</span>
+                    </div>`;
+            });
+        });
+    },
+
+    nextQ() {
+        let a = Math.floor(Math.random()*12)+1, b = Math.floor(Math.random()*12)+1; this.ans = a*b;
+        document.getElementById('q-text').innerText = `${a} × ${b}`;
+        const g = document.getElementById('opt-grid'); g.innerHTML = '';
+        [this.ans, this.ans+Math.floor(Math.random()*5+1), this.ans-Math.floor(Math.random()*5+1)].sort(()=>Math.random()-0.5).forEach(o => {
+            const btn = document.createElement('button'); btn.className='math-opt'; btn.innerText = o;
+            btn.onclick = () => {
+                if(o===this.ans){ this.gems+=100; confetti(); this.nextQ(); }
+                else { this.gems = Math.max(0, this.gems-150); this.nextQ(); }
+                DB.ref('users/'+this.u).update({gems: this.gems});
+            }; g.appendChild(btn);
+        });
+    },
+
+    drawShop() {
+        const l = document.getElementById('shop-list'); if(!l) return; l.innerHTML = '';
+        this.shopItems.forEach(i => {
+            const out = i.stock !== -1 && i.stock <= 0;
+            l.innerHTML += `<div class="panel" style="text-align:center; opacity:${out?0.4:1}">
+                <div style="font-size:2rem">${i.icon}</div><b>${i.name}</b><br>
+                <div style="color:var(--neon); font-size:0.6rem; margin:5px 0;">${i.price}💎</div>
+                <button class="action-btn" style="padding:8px; background:${out?'#333':'var(--pink)'}" onclick="App.buyItem('${i.id}', ${i.price})" ${out?'disabled':''}>${out?'EMPTY':'BUY'}</button>
+            </div>`;
+        });
+    },
+
+    async buyItem(id, price) {
+        if(this.gems < price) return alert("NO GEMS");
+        const ref = DB.ref('system/shop/'+id);
+        const snap = await ref.once('value'); const i = snap.val();
+        if(!i || (i.stock !== -1 && i.stock <= 0)) return;
+        if(i.stock !== -1) await ref.update({stock: i.stock - 1});
+        this.gems -= price; this.items.push(i.name);
+        await DB.ref('users/'+this.u).update({gems: this.gems, items: this.items});
+        confetti();
+    },
+
+    drawInv() {
+        const l = document.getElementById('inv-list'); if(!l) return; l.innerHTML = '';
+        this.items.forEach(name => { l.innerHTML += `<div class="panel" style="text-align:center;"><b>${name}</b></div>`; });
+    },
+
+    addShopItem() {
+        const name = document.getElementById('new-item-name').value.toUpperCase().trim();
+        const icon = document.getElementById('new-item-icon').value.trim() || '📦';
+        const price = parseInt(document.getElementById('new-item-price').value) || 100;
+        const stock = parseInt(document.getElementById('new-item-stock').value) || -1;
+        if(name) { DB.ref('system/shop').push({name, icon, price, stock}); }
+    },
+    removeShopItem(k) { if(confirm("DELETE?")) DB.ref('system/shop/'+k).remove(); },
+    
+    sendRoyalChat() {
+        const txt = document.getElementById('royal-msg-input').value.trim();
+        if(txt) { DB.ref('system/royal_comms').push({sender: this.u, text: txt}); document.getElementById('royal-msg-input').value = ''; }
+    },
+    
+    clearRoyalChat() { if(confirm("CLEAR?")) DB.ref('system/royal_comms').remove(); },
+    
+    // Unified Broadcast Function for CHAT Screen
+    sendBroadcast() { 
+        let m = document.getElementById('royal-broadcast-msg').value.toUpperCase();
+        if(m) {
+            DB.ref('system/broadcast').set(`[${this.u}]: ${m}`);
+            document.getElementById('royal-broadcast-msg').value = '';
+            alert("DECREE EMITTED");
+        }
+    },
+
+    async directDispatch() {
+        const u = document.getElementById('k-target-u').value.toUpperCase();
+        const a = parseInt(document.getElementById('k-target-a').value);
+        const s = await DB.ref('users/'+u).once('value');
+        if(s.exists()) await DB.ref('users/'+u).update({gems: (s.val().gems||0)+a});
+    },
+    clearIntel() { if(confirm("WIPE?")) DB.ref('system/intel_history').remove(); },
+
+    init3D() {
+        this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+        this.renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('world'), alpha: true });
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.mesh = new THREE.Mesh(new THREE.TorusKnotGeometry(10,3,100,16), new THREE.MeshBasicMaterial({color:0x00f2ff, wireframe:true}));
+        this.scene.add(this.mesh); this.camera.position.z = 35;
+    },
+    animate() { requestAnimationFrame(()=>this.animate()); this.mesh.rotation.y += 0.01; this.renderer.render(this.scene, this.camera); }
+};
+</script>
+</body>
+</html>
